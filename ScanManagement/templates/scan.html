@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Scan results | Security Assessment{% endblock %}
+{% block head %}{% if active %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block content %}
+<div class="result-heading">
+  <div class="page-heading">
+    <h1>Scan results</h1>
+    <p class="scan-id">Scan ID: <code>{{ scan.scan_id }}</code></p>
+  </div>
+  <div class="actions">
+    <a class="button secondary" href="{{ url_for('index') }}">New scan</a>
+    <a class="button secondary" href="{{ url_for('api_scan', scan_id=scan.scan_id) }}">View JSON</a>
+    {% if not active %}
+    <a class="button secondary" href="{{ url_for('download_report', scan_id=scan.scan_id, report_format='html') }}">Download HTML</a>
+    <a class="button secondary" href="{{ url_for('download_report', scan_id=scan.scan_id, report_format='csv') }}">Download CSV</a>
+    {% endif %}
+  </div>
+</div>
+<section class="panel progress-panel" aria-label="Scan progress">
+  <div class="progress-heading"><h2>Execution status</h2><span class="badge status-{{ scan.status }}">{{ scan.status|capitalize }}</span></div>
+  <div class="progress-label"><span>{{ scan.results|length }} of {{ scan.total_checks }} checks evaluated</span>{% if active %}<small>Refreshing every 2 seconds</small>{% endif %}</div>
+  <progress max="{{ scan.total_checks or 1 }}" value="{{ scan.results|length }}">{{ scan.results|length }} of {{ scan.total_checks }}</progress>
+  {% if scan.status == 'partial' %}<p class="hint">Some checks could not be evaluated. Available findings are preserved below.</p>{% elif scan.status == 'failed' %}<p class="hint">No conclusive checks were completed. Review the individual result explanations.</p>{% elif scan.status == 'completed' %}<p class="hint">Scan execution has completed. Failed checks below indicate security findings, not execution failure.</p>{% endif %}
+</section>
+<div class="metrics" aria-label="Finding counts">
+  {% for key, label in [('pass','Passed'),('fail','Failed checks'),('inconclusive','Inconclusive'),('error','Errors'),('not_applicable','Not applicable')] %}
+  <div class="metric metric-{{ key }}"><span>{{ label }}</span><strong>{{ counts[key] }}</strong></div>
+  {% endfor %}
+</div>
+<section class="panel findings-panel">
+  <h2>Findings</h2>
+  {% if scan.results %}
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Check and resource</th><th scope="col">Status</th><th scope="col">Evidence and explanation</th><th scope="col">Remediation</th></tr></thead>
+    <tbody>
+      {% for item in scan.results %}
+      <tr>
+        <td><code class="check-id">{{ item.check_id }}</code><strong class="check-title">{{ item.title }}</strong><code class="resource">{{ item.resource }}</code><small>Context: {{ item.auth_context }}</small></td>
+        <td><span class="badge status-{{ item.status }}">{{ item.status|replace('_',' ')|capitalize }}</span>{% if item.severity %}<small class="severity severity-{{ item.severity }}">{{ item.severity|capitalize }} severity</small>{% endif %}</td>
+        <td>{% if item.evidence %}<div class="evidence">{{ item.evidence }}</div>{% endif %}<p>{{ item.explanation }}</p>{% if item.rationale %}<p class="hint">{{ item.rationale }}</p>{% endif %}</td>
+        <td>{{ item.remediation or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="empty">No findings have been returned yet. The page updates automatically while the scan runs.</p>{% endif %}
+</section>
+{% endblock %}

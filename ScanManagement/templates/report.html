@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="{{ report_csp }}">
+  <title>Security Assessment Report | {{ scan.scan_id }}</title>
+  <style>
+    :root{color-scheme:light;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#192b36;background:#eff4f5;line-height:1.5}*{box-sizing:border-box}body{margin:0}.report{max-width:1160px;margin:36px auto;padding:0 24px 32px}.heading{border-bottom:3px solid #14685c;padding-bottom:20px;margin-bottom:20px}h1{font-size:30px;line-height:1.2;letter-spacing:-.035em;margin:0 0 8px}h2{font-size:18px;margin:0 0 12px}.muted{color:#526978;font-size:13px}.meta{display:flex;flex-wrap:wrap;gap:14px 24px;margin-top:12px;overflow-wrap:anywhere}.meta div{font-size:13px}.meta strong{display:block;color:#536675;font-size:12px}.summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:22px}.metric{background:white;border:1px solid #dce5e8;border-radius:9px;padding:14px}.metric span{display:block;color:#526978;font-size:12px}.metric b{font-size:26px;line-height:1.2}.pass{color:#146346}.fail,.error{color:#922c2c}.inconclusive{color:#81520c}.section{background:white;border:1px solid #dce5e8;border-radius:9px;padding:20px;margin-bottom:16px}.notice{padding:12px 16px;background:#e3eeed;border-left:4px solid #14685c;margin:0 0 20px;color:#244e52;font-size:13px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;min-width:740px}th,td{text-align:left;padding:11px;vertical-align:top;border-bottom:1px solid #dce5e8;overflow-wrap:anywhere}th{font-size:11px;color:#405463;background:#eef3f4}th:first-child{width:23%}th:nth-child(2){width:17%}th:nth-child(3){width:36%}th:last-child{width:24%}.check-title{display:block;font-weight:650;margin:3px 0}code{font-family:ui-monospace,Consolas,monospace;font-size:11px;overflow-wrap:anywhere}.resource{display:block;margin:3px 0}.badge{display:inline-block;border:1px solid currentColor;padding:3px 6px;border-radius:5px;font-size:11px;font-weight:700;white-space:nowrap}.status-completed,.status-pass{color:#146346;background:#e5f5ed}.status-fail,.status-failed,.status-error{color:#922c2c;background:#fae9e9}.status-partial,.status-inconclusive{color:#81520c;background:#fff4df}.status-not_applicable{color:#405463;background:#edf2f3}.evidence{padding:8px;background:#eef5f5;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}td p{margin:6px 0}small{display:block;font-size:11px;color:#526978}footer{font-size:11px;color:#526978;padding-top:10px;border-top:1px solid #dce5e8}@media(max-width:700px){.report{margin:18px auto;padding:0 12px 24px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.section{padding:14px}}@media print{:root{background:#fff}.report{margin:0;padding:0;max-width:none}.summary{gap:5px}.metric{padding:6px}.section{padding:0;border:0}.table-wrap{overflow:visible}table{min-width:0;font-size:9pt}th,td{padding:5px}.evidence,code{font-size:8pt}thead{display:table-header-group}tr{break-inside:avoid}.heading{margin-bottom:10px;padding-bottom:10px}h1{font-size:22px}.badge{white-space:normal}}
+  </style>
+</head>
+<body>
+<main class="report">
+  <header class="heading">
+    <h1>Security Assessment Report</h1>
+    <p class="muted">Confidential &middot; Authorized local lab assessment</p>
+    <div class="meta">
+      <div><strong>Scan ID</strong><code>{{ scan.scan_id }}</code></div>
+      <div><strong>Execution status</strong><span class="badge status-{{ scan.status }}">{{ scan.status }}</span></div>
+      <div><strong>Check results</strong>{{ scan.results|length }} of {{ scan.total_checks }} requested</div>
+    </div>
+  </header>
+  <section class="summary" aria-label="Result summary">
+    {% for key,label in [('pass','Passed'),('fail','Failed checks'),('inconclusive','Inconclusive'),('error','Errors'),('not_applicable','Not applicable')] %}
+    <div class="metric"><span>{{ label }}</span><b class="{{ key }}">{{ counts[key] }}</b></div>
+    {% endfor %}
+  </section>
+  <p class="notice">{% if scan.status == 'completed' %}All requested checks were assessed. Failed security checks indicate findings, not execution failure.{% elif scan.status == 'partial' %}Coverage is incomplete. Available results are preserved; review errors and inconclusive findings.{% else %}No conclusive assessment was completed. Review errors and inconclusive findings.{% endif %}</p>
+  <section class="section">
+    <h2>Security findings</h2>
+    {% if scan.results %}
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Check and resource</th><th scope="col">Status and severity</th><th scope="col">Evidence and explanation</th><th scope="col">Remediation</th></tr></thead>
+      <tbody>
+      {% for item in scan.results %}
+      <tr>
+        <td><code>{{ item.check_id }}</code><span class="check-title">{{ item.title }}</span><code class="resource">{{ item.resource }}</code><small>Context: {{ item.auth_context }}</small></td>
+        <td><span class="badge status-{{ item.status }}">{{ item.status }}</span>{% if item.get('severity') %}<p>{{ item.severity }} severity</p>{% endif %}</td>
+        <td>{% if item.evidence %}<div class="evidence">{{ item.evidence }}</div>{% endif %}<p>{{ item.explanation }}</p>{% if item.get('rationale') %}<p class="muted">Rationale: {{ item.rationale }}</p>{% endif %}</td>
+        <td>{{ item.remediation }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p>No check results are available.</p>{% endif %}
+  </section>
+  <footer>Point-in-time assessment of the configured checks only. This report does not establish overall application security.</footer>
+</main>
+</body>
+</html>

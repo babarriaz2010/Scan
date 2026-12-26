@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Configure scan | Security Assessment{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <h1>Configure a scan</h1>
+  <p>Assess the supplied loopback lab using configurable resources and form-login settings.</p>
+</div>
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="{{ url_for('start_scan') }}" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <section class="panel">
+    <h2>Target and scan mode</h2>
+    <div class="form-grid target-grid">
+      <label>Authorized origin<input name="origin" type="url" value="http://127.0.0.1:8081" required maxlength="256" spellcheck="false"></label>
+      <label>Request timeout (seconds)<input name="timeout" type="number" min="0.1" max="60" step="0.1" value="5" required></label>
+    </div>
+    <p class="hint">Use port 8081 for the mixed lab or 8082 for the secure comparison.</p>
+    <fieldset class="mode-grid">
+      <legend>Scan mode</legend>
+      <label class="mode-card"><input type="radio" name="mode" value="public" checked><span><strong>Public scan</strong><small>4 checks &middot; No login needed</small></span></label>
+      <label class="mode-card"><input type="radio" name="mode" value="full"><span><strong>Full scan</strong><small>8 checks &middot; Separate role sessions</small></span></label>
+    </fieldset>
+  </section>
+  <section class="panel">
+    <h2>Resource paths</h2>
+    <div class="form-grid">
+      <label>Public catalog<input name="catalog" value="/catalog" required></label>
+      <label>Private profile<input name="profile" value="/private/profile" required></label>
+      <label>Administrator record<input name="admin" value="/admin" required></label>
+      <label>Diagnostics<input name="diagnostics" value="/diagnostics" required></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Authentication</h2>
+    <p class="hint">Full scans use the two accounts separately. Missing credentials produce inconclusive authenticated checks. Public scans ignore these inputs.</p>
+    <div class="form-grid">
+      <fieldset class="credential-group"><legend>Analyst</legend>
+        <label>Username<input name="analyst_username" placeholder="analyst" autocomplete="off"></label>
+        <label>Password<input type="password" name="analyst_password" autocomplete="new-password"></label>
+      </fieldset>
+      <fieldset class="credential-group"><legend>Administrator</legend>
+        <label>Username<input name="admin_username" placeholder="admin" autocomplete="off"></label>
+        <label>Password<input type="password" name="admin_password" autocomplete="new-password"></label>
+      </fieldset>
+    </div>
+    <details class="advanced">
+      <summary>Advanced login and response settings</summary>
+      <div class="form-grid advanced-grid">
+        <label>Login path<input name="login_path" value="/login" required></label>
+        <label>Verification path<input name="verification_path" value="/whoami" required></label>
+        <label>Username form field<input name="username_field" value="username" required></label>
+        <label>Password form field<input name="password_field" value="password" required></label>
+        <label>Authentication response field<input name="authenticated_field" value="authenticated" required></label>
+        <label>Role response field<input name="role_field" value="role" required></label>
+        <label>Session cookie name<input name="session_cookie" value="lab_session" required></label>
+        <label>Expected analyst role<input name="analyst_role" value="analyst" required></label>
+        <label>Expected administrator role<input name="admin_role" value="admin" required></label>
+        <label>Protected profile JSON field<input name="profile_field" value="profile" required></label>
+        <label>Restricted record JSON field<input name="admin_record_field" value="admin_record" required></label>
+      </div>
+    </details>
+  </section>
+  <div class="submit-bar">
+    <label class="authorization"><input type="checkbox" name="authorized" value="yes" required><span>I confirm that this target is the supplied, authorized local lab.</span></label>
+    <button class="button primary" type="submit">Start scan</button>
+  </div>
+</form>
+{% endblock %}
